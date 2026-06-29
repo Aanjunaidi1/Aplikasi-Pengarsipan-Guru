@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Statistik Guru</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* (CSS sama seperti sebelumnya) */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; color: #1e293b; }
+    .header { background: white; padding: 16px 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid #e2e8f0; }
+    .header .logo { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; }
+    .header .logo i { color: #6366f1; font-size: 28px; }
+    .header .nav-links { display: flex; gap: 16px; font-size: 14px; }
+    .header .nav-links a { color: #64748b; text-decoration: none; padding: 6px 12px; border-radius: 8px; transition: 0.2s; }
+    .header .nav-links a:hover { background: #f1f5f9; color: #1e293b; }
+    .header .nav-links a.active { background: #eef2ff; color: #6366f1; font-weight: 600; }
+    .main { flex: 1; padding: 24px 32px; max-width: 1400px; margin: 0 auto; width: 100%; }
+    .page-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+    .page-subtitle { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .kpi-card { background: white; padding: 20px 24px; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border-left: 5px solid #6366f1; }
+    .kpi-card .label { font-size: 13px; font-weight: 500; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-card .value { font-size: 32px; font-weight: 700; margin-top: 4px; }
+    .kpi-card .sub { font-size: 13px; color: #64748b; margin-top: 2px; }
+    .kpi-card:nth-child(1) { border-left-color: #6366f1; }
+    .kpi-card:nth-child(2) { border-left-color: #22c55e; }
+    .kpi-card:nth-child(3) { border-left-color: #f59e0b; }
+    .kpi-card:nth-child(4) { border-left-color: #8b5cf6; }
+    .row-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 30px; }
+    .card { background: white; border-radius: 16px; padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .card h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #334155; }
+    .card h3 i { margin-right: 8px; color: #6366f1; }
+    .card canvas { max-height: 260px; max-width: 100%; }
+    .table-wrapper { background: white; border-radius: 16px; padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); overflow-x: auto; }
+    .table-wrapper h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #334155; }
+    .table-wrapper h3 i { margin-right: 8px; color: #6366f1; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; padding: 10px 12px; background: #f8fafc; font-weight: 600; color: #475569; border-bottom: 2px solid #e2e8f0; }
+    td { padding: 10px 12px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
+    .progress-bar-bg { background: #e2e8f0; border-radius: 20px; height: 8px; width: 100%; max-width: 200px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 20px; background: #6366f1; transition: width 0.5s; }
+    .progress-bar-fill.complete { background: #22c55e; }
+    .status-badge { padding: 2px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .status-badge.done { background: #dcfce7; color: #166534; }
+    .status-badge.partial { background: #fef3c7; color: #92400e; }
+    .status-badge.low { background: #fee2e2; color: #991b1b; }
+    .footer { background: white; padding: 14px 32px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #94a3b8; }
+    .footer a { color: #6366f1; text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+    #loading { text-align: center; padding: 60px 0; color: #94a3b8; }
+    #loading i { font-size: 32px; display: block; margin-bottom: 12px; color: #6366f1; }
+    .toast { position: fixed; bottom: 30px; right: 30px; background: #1e293b; color: white; padding: 14px 24px; border-radius: 12px; font-weight: 500; opacity: 0; transform: translateY(20px); transition: 0.3s; pointer-events: none; z-index: 999; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: #16a34a; }
+    .toast.error { background: #dc2626; }
+    .btn { padding: 10px 20px; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; text-decoration: none; }
+    .btn-primary { background: #6366f1; color: white; }
+    .btn-primary:hover { background: #4f46e5; }
+    @media (max-width: 768px) {
+      .header { padding: 12px 16px; }
+      .main { padding: 16px; }
+      .row-2col { grid-template-columns: 1fr; }
+      .footer { padding: 12px 16px; flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">
+      <i class="fas fa-folder-open"></i>
+      <span>Arsip Guru</span>
+    </div>
+    <div class="nav-links">
+      <a href="index.html"><i class="fas fa-archive"></i> Arsip</a>
+      <a href="dashboard-stats.html" class="active"><i class="fas fa-chart-pie"></i> Statistik</a>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <div class="main">
+    <h1 class="page-title"><i class="fas fa-chart-line" style="color:#6366f1;"></i> Dashboard Statistik</h1>
+    <p class="page-subtitle">Rekap kelengkapan dokumen administrasi guru</p>
+
+    <div id="loading">
+      <i class="fas fa-spinner fa-spin"></i>
+      Memuat data statistik...
+    </div>
+
+    <div id="dashboardContent" style="display: none;">
+      <div class="kpi-grid" id="kpiContainer"></div>
+      <div class="row-2col">
+        <div class="card">
+          <h3><i class="fas fa-chart-bar"></i> Kelengkapan per Guru</h3>
+          <canvas id="completionChart"></canvas>
+        </div>
+        <div class="card">
+          <h3><i class="fas fa-info-circle"></i> Ringkasan</h3>
+          <div id="summaryText" style="font-size:14px;color:#475569;line-height:1.8;"></div>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <h3><i class="fas fa-users"></i> Detail Kelengkapan Guru</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Nama Guru</th><th>Mata Pelajaran</th><th>Upload</th><th>Progress</th><th>Status</th></tr>
+            </thead>
+            <tbody id="teacherTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <span>&copy; 2026 Arsip Administrasi Guru v1.0</span>
+    <span><i class="fas fa-sync-alt"></i> <a href="javascript:loadDashboard()">Refresh Data</a></span>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =====================================================
+    // KONFIGURASI
+    // =====================================================
+    const DEPLOYED_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwb3FI7YP_q6Iyu550GpBA5v3f0IJyRdf6js55dljEGAiy5Xr7lRWB7pWjReK69okS0/exec";
+
+    const JENIS_DOKUMEN = [
+      "Cover",
+      "Daftar Isi",
+      "Kalender Akademik",
+      "Jadwal Pelajaran",
+      "Rincian Minggu Efektif",
+      "Penjabaran CP ->TP ->ATP",
+      "Program Tahunan",
+      "Program Semester",
+      "Silabus",
+      "KKTP",
+      "RPP+LKPD+Rubrik",
+      "Media Pembelajaran PPT"
+    ];
+    const TOTAL_DOKUMEN = JENIS_DOKUMEN.length;
+
+    // =====================================================
+    // ELEMEN DOM
+    // =====================================================
+    const loading = document.getElementById('loading');
+    const content = document.getElementById('dashboardContent');
+    const kpiContainer = document.getElementById('kpiContainer');
+    const summaryText = document.getElementById('summaryText');
+    const tbody = document.getElementById('teacherTableBody');
+
+    let chartInstance = null;
+
+    // =====================================================
+    // LOAD DASHBOARD
+    // =====================================================
+    async function loadDashboard() {
+      loading.style.display = 'block';
+      content.style.display = 'none';
+
+      try {
+        const res = await fetch(DEPLOYED_SCRIPT_URL);
+        if (!res.ok) throw new Error('Gagal mengambil data');
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        if (!data || data.length === 0) {
+          loading.innerHTML = `
+            <i class="fas fa-inbox" style="color:#94a3b8;"></i>
+            <p>Belum ada data dari Google Form.</p>
+          `;
+          return;
+        }
+
+        const stats = processData(data);
+        renderKPI(stats);
+        renderChart(stats);
+        renderSummary(stats);
+        renderTable(stats);
+
+        loading.style.display = 'none';
+        content.style.display = 'block';
+
+      } catch (err) {
+        loading.innerHTML = `
+          <i class="fas fa-exclamation-triangle" style="color:#ef4444;"></i>
+          <p>Gagal memuat data: ${err.message}</p>
+          <br>
+          <button class="btn btn-primary" onclick="loadDashboard()">Coba Lagi</button>
+        `;
+        console.error(err);
+      }
+    }
+
+    // =====================================================
+    // PROSES DATA - KELOMPOKKAN BERDASARKAN NAMA GURU SAJA
+    // =====================================================
+    function processData(rawData) {
+      const guruMap = {};
+
+      rawData.forEach(row => {
+        const nama = row['nama_guru_(contoh_siswandi,_s.pd.,_gr.)'] ||
+                     row['Nama Guru (Contoh Siswandi, S.Pd., Gr.)'] ||
+                     row['Nama Guru'] ||
+                     row['nama_guru'] ||
+                     '';
+        if (!nama) return;
+
+        if (!guruMap[nama]) {
+          guruMap[nama] = {
+            nama: nama,
+            mapel: row['mata_pelajaran'] || row['Mata Pelajaran'] || '-',
+            dokumenSet: new Set()
+          };
+        }
+
+        // Cari link di semua kolom
+        for (const key in row) {
+          const value = row[key];
+          if (typeof value === 'string' && value.startsWith('https://drive.google.com')) {
+            const match = key.match(/^(\d+)\./);
+            let index = -1;
+            if (match) {
+              index = parseInt(match[1], 10) - 1;
+            }
+            if (index >= 0 && index < JENIS_DOKUMEN.length) {
+              guruMap[nama].dokumenSet.add(JENIS_DOKUMEN[index]);
+            } else {
+              // fallback
+              for (const doc of JENIS_DOKUMEN) {
+                if (key.toLowerCase().includes(doc.toLowerCase())) {
+                  guruMap[nama].dokumenSet.add(doc);
+                  break;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      const guruArray = Object.values(guruMap).map(g => {
+        const count = g.dokumenSet.size;
+        return {
+          ...g,
+          jumlahUpload: count,
+          persentase: Math.round((count / TOTAL_DOKUMEN) * 100)
+        };
+      });
+
+      guruArray.sort((a, b) => b.persentase - a.persentase);
+
+      const totalGuru = guruArray.length;
+      const totalDokumenTerupload = guruArray.reduce((sum, g) => sum + g.jumlahUpload, 0);
+      const totalPersentase = guruArray.reduce((sum, g) => sum + g.persentase, 0);
+      const rataRata = totalGuru > 0 ? Math.round(totalPersentase / totalGuru) : 0;
+      const guruLengkap = guruArray.filter(g => g.persentase === 100).length;
+
+      return { guruArray, totalGuru, totalDokumenTerupload, rataRata, guruLengkap };
+    }
+
+    // =====================================================
+    // RENDER KPI, CHART, SUMMARY, TABLE (sama seperti sebelumnya)
+    // =====================================================
+    function renderKPI(stats) {
+      kpiContainer.innerHTML = `
+        <div class="kpi-card">
+          <div class="label"><i class="fas fa-user-tie"></i> Guru Aktif Upload</div>
+          <div class="value">${stats.totalGuru}</div>
+          <div class="sub">Guru yang sudah mengupload</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label"><i class="fas fa-file-pdf"></i> Total Dokumen</div>
+          <div class="value">${stats.totalDokumenTerupload}</div>
+          <div class="sub">Dari ${TOTAL_DOKUMEN} jenis</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label"><i class="fas fa-percentage"></i> Rata-rata Kelengkapan</div>
+          <div class="value">${stats.rataRata}%</div>
+          <div class="sub">Per guru</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label"><i class="fas fa-check-circle"></i> Guru Lengkap (100%)</div>
+          <div class="value">${stats.guruLengkap}</div>
+          <div class="sub">Dari ${stats.totalGuru} guru</div>
+        </div>
+      `;
+    }
+
+    function renderChart(stats) {
+      const ctx = document.getElementById('completionChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      const labels = stats.guruArray.map(g => g.nama);
+      const data = stats.guruArray.map(g => g.persentase);
+      const colors = data.map(p => p === 100 ? '#22c55e' : '#6366f1');
+
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Kelengkapan (%)',
+            data: data,
+            backgroundColor: colors,
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } },
+            x: { ticks: { maxRotation: 45, minRotation: 30, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function renderSummary(stats) {
+      const tertinggi = stats.guruArray[0];
+      const terendah = stats.guruArray[stats.guruArray.length - 1];
+      let html = `
+        <p><i class="fas fa-users" style="color:#6366f1;width:24px;"></i> <strong>${stats.totalGuru}</strong> guru telah mengupload.</p>
+        <p><i class="fas fa-file-pdf" style="color:#22c55e;width:24px;"></i> Total <strong>${stats.totalDokumenTerupload}</strong> dokumen.</p>
+        <p><i class="fas fa-percentage" style="color:#f59e0b;width:24px;"></i> Rata-rata: <strong>${stats.rataRata}%</strong></p>
+        <p><i class="fas fa-trophy" style="color:#8b5cf6;width:24px;"></i> Tertinggi: <strong>${tertinggi ? tertinggi.nama + ' (' + tertinggi.persentase + '%)' : '-'}</strong></p>
+        <p><i class="fas fa-exclamation-triangle" style="color:#ef4444;width:24px;"></i> Terendah: <strong>${terendah ? terendah.nama + ' (' + terendah.persentase + '%)' : '-'}</strong></p>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:12px 0;">
+        <p style="font-size:13px;color:#94a3b8;">
+          <i class="fas fa-info-circle"></i> Total dokumen wajib: <strong>${TOTAL_DOKUMEN}</strong> jenis.
+          ${stats.guruLengkap === stats.totalGuru ? '🎉 Semua guru sudah lengkap!' : ''}
+        </p>
+      `;
+      summaryText.innerHTML = html;
+    }
+
+    function renderTable(stats) {
+      if (stats.guruArray.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#94a3b8;">Belum ada data</td></tr>`;
+        return;
+      }
+
+      let html = '';
+      stats.guruArray.forEach((g, i) => {
+        const p = g.persentase;
+        let statusClass = 'low', statusText = 'Kurang';
+        if (p === 100) { statusClass = 'done'; statusText = '✅ Lengkap'; }
+        else if (p >= 70) { statusClass = 'partial'; statusText = '⚡ Cukup'; }
+        const barColor = p === 100 ? 'complete' : '';
+        html += `
+          <tr>
+            <td>${i+1}</td>
+            <td><strong>${escapeHtml(g.nama)}</strong></td>
+            <td>${escapeHtml(g.mapel)}</td>
+            <td>${g.jumlahUpload} / ${TOTAL_DOKUMEN}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill ${barColor}" style="width:${p}%;"></div>
+                </div>
+                <span style="font-size:13px;font-weight:600;min-width:40px;">${p}%</span>
+              </div>
+            </td>
+            <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = 'toast ' + type;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', loadDashboard);
+  </script>
+</body>
+</html>
